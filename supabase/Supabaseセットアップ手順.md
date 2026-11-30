@@ -137,7 +137,7 @@ VITE_SUPABASE_ANON_KEY=ここに公開鍵を貼り付け
 
 ## 本番前の注意
 
-- 無料プランは、**だいたい1週間使わないと一時停止**します。本番の数日前と前日に Supabase の管理画面を開き、止まっていたら **「Restore」** を押してください。
+- 無料プランは、**だいたい1週間使わないと一時停止**します。リポジトリには、1日1回 Supabase を起こす GitHub Actions（`Supabase keepalive`）があります。初回だけ、GitHub（cpcallgol）の **Settings → Secrets and variables → Actions** に `SUPABASE_URL` と `SUPABASE_ANON_KEY`（`.env.online` と同じ公開鍵。secret は不可）を入れてください。Actions から手動実行して一度成功を確認すると安心です。それでも止まっていたら管理画面で **「Restore」** を押してください。
 - リハーサルの整理券を消して本番を迎えたいときは、`使い方説明書.md` の10章「データを全部消す」を見てください。
 - 終わったら、運営画面の「集計・出力」から CSV を手元に残してください。
 - 地図アプリの整理券用QRも、来場者用URL（cpcallgol）を指すようにしてください。

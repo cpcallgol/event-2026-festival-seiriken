@@ -1,0 +1,56 @@
+# 無料の Supabase が約1週間の未使用で一時停止しないよう、1日1回だけ起こします。
+# 整理券のデータを増やしません（回の一覧を読む public_state を1回呼ぶだけです）。
+# 使う鍵は公開してよい anon / publishable だけです。secret / service_role は設定しないでください。
+#
+# 初回だけ、GitHub リポジトリの Settings → Secrets and variables → Actions に次を追加します。
+#   SUPABASE_URL        … https://xxxx.supabase.co（末尾スラッシュなし）
+#   SUPABASE_ANON_KEY   … sb_publishable_… または anon の public key
+# cpcallgol と makosana の両方に公開している場合は、起こしたい方（通常は cpcallgol）に設定します。
+
+name: Supabase keepalive
+
+on:
+  schedule:
+    # 毎日 12:00（日本時間）≒ 03:00 UTC
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call public_state
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "GitHub Actions の Secrets に SUPABASE_URL と SUPABASE_ANON_KEY を設定してください。"
+            exit 1
+          fi
+          case "${SUPABASE_ANON_KEY}" in
+            sb_secret_*|eyJ*service_role*)
+              echo "secret / service_role 鍵は使えません。publishable / anon を設定してください。"
+              exit 1
+              ;;
+          esac
+          BASE="${SUPABASE_URL%/}"
+          URL="${BASE}/rest/v1/rpc/public_state"
+          echo "POST ${URL}"
+          code=$(curl -sS -o /tmp/keepalive-body.json -w "%{http_code}" \
+            --connect-timeout 20 --max-time 60 \
+            -X POST "$URL" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+          echo "HTTP ${code}"
+          head -c 400 /tmp/keepalive-body.json || true
+          echo
+          if [ "${code}" != "200" ]; then
+            echo "失敗しました。Supabase が一時停止していないか、URL・鍵が今のプロジェクトかを確認してください。"
+            exit 1
+          fi
+          echo "ok"

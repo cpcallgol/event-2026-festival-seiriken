@@ -164,10 +164,21 @@ set SEIRIKEN_STAFF_PASSWORD=パスワード
 SQLだけなら Supabase なしでも確かめられます（埋め込みのPostgresで実行します）：
 `npm install` のあと `npm run test:sql`。
 
+## 無料プランを起こし続ける（GitHub Actions）
+
+`.github/workflows/supabase-keepalive.yml` が、毎日1回 `public_state` を呼んで一時停止しにくくします（データを増やしません）。
+
+1. GitHub リポジトリ（本番は cpcallgol）の Settings → Secrets and variables → Actions を開く
+2. `SUPABASE_URL`（`https://….supabase.co`）と `SUPABASE_ANON_KEY`（publishable / anon のみ）を追加する
+3. Actions タブの「Supabase keepalive」→「Run workflow」で一度試す
+
+`sb_secret_` / service_role は設定しないでください。`publish.bat` でワークフローファイルもリモートへ送られます。
+
 ## 本番前の注意
 
 - 無料プランのプロジェクトは、1週間ほど使わないと一時停止されます。
-本番の数日前と前日に Supabase の画面を開き、停止していたら「Restore」で戻してください。
+  keepalive を設定していても、失敗している・Secrets 未設定のときは止まります。
+  本番の数日前と前日に Supabase の画面を開き、停止していたら「Restore」で戻してください。
 - リハーサルで取った整理券を全部消して本番を迎えたい場合は、SQL Editor で次を実行します。
 回・整理券・キャンセル待ちがすべて消えます（イベントは残ります。元に戻せません）。
   ```sql
