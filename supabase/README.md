@@ -169,7 +169,7 @@ SQLだけなら Supabase なしでも確かめられます（埋め込みのPost
 `.github/workflows/supabase-keepalive.yml` が、毎日1回 `public_state` を呼んで一時停止しにくくします（データを増やしません）。
 
 1. GitHub リポジトリ（本番は cpcallgol）の Settings → Secrets and variables → Actions を開く
-2. `SUPABASE_URL`（`https://….supabase.co`）と `SUPABASE_ANON_KEY`（publishable / anon のみ）を追加する
+2. `VITE_SUPABASE_URL`（`https://….supabase.co`）と `VITE_SUPABASE_ANON_KEY`（publishable / anon のみ）を追加する（名前は `.env.online` と同じ）
 3. Actions タブの「Supabase keepalive」→「Run workflow」で一度試す
 
 `sb_secret_` / service_role は設定しないでください。`publish.bat` でワークフローファイルもリモートへ送られます。

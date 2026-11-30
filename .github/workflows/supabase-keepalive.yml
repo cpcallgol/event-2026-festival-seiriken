@@ -3,8 +3,9 @@
 # 使う鍵は公開してよい anon / publishable だけです。secret / service_role は設定しないでください。
 #
 # 初回だけ、GitHub リポジトリの Settings → Secrets and variables → Actions に次を追加します。
-#   SUPABASE_URL        … https://xxxx.supabase.co（末尾スラッシュなし）
-#   SUPABASE_ANON_KEY   … sb_publishable_… または anon の public key
+#   VITE_SUPABASE_URL       … https://xxxx.supabase.co（末尾スラッシュなし）
+#   VITE_SUPABASE_ANON_KEY  … sb_publishable_… または anon の public key
+# （名前は source/.env.online の左側と同じ。中身も同じでOK。sb_secret_ は入れない）
 # cpcallgol と makosana の両方に公開している場合は、起こしたい方（通常は cpcallgol）に設定します。
 
 name: Supabase keepalive
@@ -22,12 +23,12 @@ jobs:
     steps:
       - name: Call public_state
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
-            echo "GitHub Actions の Secrets に SUPABASE_URL と SUPABASE_ANON_KEY を設定してください。"
+            echo "GitHub Actions の Secrets に VITE_SUPABASE_URL と VITE_SUPABASE_ANON_KEY を設定してください。"
             exit 1
           fi
           case "${SUPABASE_ANON_KEY}" in
