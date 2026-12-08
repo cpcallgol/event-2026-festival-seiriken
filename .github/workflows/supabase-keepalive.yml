@@ -1,19 +1,20 @@
-# 無料の Supabase が約1週間の未使用で一時停止しないよう、1日1回だけ起こします。
-# 整理券のデータを増やしません（回の一覧を読む public_state を1回呼ぶだけです）。
+# 無料の Supabase が約1週間の未使用で一時停止しにくくするため、1日1回起こします。
+# 整理券や投票は触りません。「起こし用」の表（keepalive）の時刻を1回書き換えるだけです。
 # 使う鍵は公開してよい anon / publishable だけです。secret / service_role は設定しないでください。
 #
-# 初回だけ、GitHub リポジトリの Settings → Secrets and variables → Actions に次を追加します。
+# 事前に supabase/migrations/015_keepalive.sql を SQL Editor で実行してください。
+# GitHub Secrets（Settings → Secrets and variables → Actions）:
 #   VITE_SUPABASE_URL       … https://xxxx.supabase.co（末尾スラッシュなし）
 #   VITE_SUPABASE_ANON_KEY  … sb_publishable_… または anon の public key
-# （名前は source/.env.online の左側と同じ。中身も同じでOK。sb_secret_ は入れない）
-# cpcallgol と makosana の両方に公開している場合は、起こしたい方（通常は cpcallgol）に設定します。
+# ※ 読むだけの起こしでは止まってしまったので、書き込みに切り替えています。絶対保証ではありません。
 
 name: Supabase keepalive
 
 on:
   schedule:
-    # 毎日 12:00（日本時間）≒ 03:00 UTC
+    # 毎日 12:00 と 0:00（日本時間）≒ 03:00 UTC と 15:00 UTC
     - cron: '0 3 * * *'
+    - cron: '0 15 * * *'
   workflow_dispatch:
 
 jobs:
@@ -21,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Call public_state
+      - name: Call keepalive_ping
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
@@ -32,13 +33,13 @@ jobs:
             exit 1
           fi
           case "${SUPABASE_ANON_KEY}" in
-            sb_secret_*|eyJ*service_role*)
-              echo "secret / service_role 鍵は使えません。publishable / anon を設定してください。"
+            sb_secret_*)
+              echo "secret 鍵は使えません。publishable / anon を設定してください。"
               exit 1
               ;;
           esac
           BASE="${SUPABASE_URL%/}"
-          URL="${BASE}/rest/v1/rpc/public_state"
+          URL="${BASE}/rest/v1/rpc/keepalive_ping"
           echo "POST ${URL}"
           code=$(curl -sS -o /tmp/keepalive-body.json -w "%{http_code}" \
             --connect-timeout 20 --max-time 60 \
@@ -51,7 +52,7 @@ jobs:
           head -c 400 /tmp/keepalive-body.json || true
           echo
           if [ "${code}" != "200" ]; then
-            echo "失敗しました。Supabase が一時停止していないか、URL・鍵が今のプロジェクトかを確認してください。"
+            echo "失敗しました。015_keepalive.sql を実行したか、Supabase が一時停止していないか、URL・鍵を確認してください。"
             exit 1
           fi
           echo "ok"
